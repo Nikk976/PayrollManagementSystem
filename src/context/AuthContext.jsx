@@ -1,7 +1,6 @@
 // src/context/AuthContext.jsx
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { logout as doLogout } from "../services/authService";
-import api from "../api/axios";
 
 const AuthContext = createContext();
 
@@ -12,25 +11,15 @@ export function AuthProvider({ children }) {
     return username && role ? { username, role } : null;
   });
 
+  // Keep state in sync with localStorage updates (e.g., across tabs)
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      api.get("/users/me")
-        .then((res) => {
-          // Backend returns full user { id, username, email, role, enabled, ... }
-          setUser({
-            username: res.data.username,
-            role: res.data.role, // e.g. "ROLE_ADMIN"
-          });
-          localStorage.setItem("username", res.data.username);
-          localStorage.setItem("role", res.data.role);
-        })
-        .catch((err) => {
-          console.error("Failed to fetch /users/me:", err);
-          doLogout();
-          setUser(null);
-        });
+    function onStorage() {
+      const username = localStorage.getItem("username");
+      const role = localStorage.getItem("role");
+      setUser(username && role ? { username, role } : null);
     }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const logout = () => {
@@ -38,9 +27,7 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const setAuthUser = (u) => {
-    setUser(u);
-  };
+  const setAuthUser = (u) => setUser(u);
 
   return (
     <AuthContext.Provider value={{ user, setAuthUser, logout }}>

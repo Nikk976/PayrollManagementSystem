@@ -14,58 +14,60 @@ import Reports from "./pages/Reports.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import LeaveRequest from "./pages/LeaveRequest.jsx";
 import SalarySlip from "./pages/SalarySlip.jsx";
-import MyPayroll from "./pages/MyPayroll.jsx";   // ✅ Added import
+import MyPayroll from "./pages/MyPayroll.jsx";
 
 export default function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route element={<Layout />}>
+          {/* Public */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
 
-        {/* layout wraps protected routes (shows navbar) */}
-        <Route path="/" element={<Layout />}>
-          {/* Admin routes */}
+          {/* Admin */}
           <Route
-            path="admin/dashboard"
+            path="/admin/dashboard"
             element={<ProtectedRoute roles={['ROLE_ADMIN']}><AdminDashboard /></ProtectedRoute>}
           />
           <Route
-            path="admin/employees"
+            path="/admin/employees"
             element={<ProtectedRoute roles={['ROLE_ADMIN']}><EmployeeManagement /></ProtectedRoute>}
           />
           <Route
-            path="admin/payroll"
+            path="/admin/payroll"
             element={<ProtectedRoute roles={['ROLE_ADMIN']}><PayrollManagement /></ProtectedRoute>}
           />
           <Route
-            path="admin/reports"
+            path="/admin/reports"
             element={<ProtectedRoute roles={['ROLE_ADMIN']}><Reports /></ProtectedRoute>}
           />
 
-          {/* Employee routes */}
+          {/* Employee */}
           <Route
-            path="employee/dashboard"
+            path="/employee/dashboard"
             element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><EmployeeDashboard /></ProtectedRoute>}
           />
           <Route
-            path="employee/profile"
+            path="/employee/profile"
             element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><ProfilePage /></ProtectedRoute>}
           />
           <Route
-            path="employee/leave"
+            path="/employee/leave"
             element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><LeaveRequest /></ProtectedRoute>}
           />
           <Route
-            path="employee/salary-slip"
+            path="/employee/salary-slip"
             element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><SalarySlip /></ProtectedRoute>}
           />
           <Route
-            path="employee/payroll"
+            path="/employee/payroll"
             element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><MyPayroll /></ProtectedRoute>}
           />
 
-          <Route path="unauthorized" element={<Unauthorized />} />
+          {/* Default */}
           <Route index element={<Navigate to="/login" />} />
+          <Route path="*" element={<Navigate to="/login" />} />
         </Route>
       </Routes>
     </Router>

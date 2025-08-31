@@ -22,41 +22,47 @@ export default function EmployeeManagement() {
   }, [refresh]);
 
   // Add employee
-async function handleAdd(e) {
-  e.preventDefault();
-  try {
-    await api.post("/users/create-employee", {
-      username: newEmp.username,
-      email: newEmp.email,
-      password: newEmp.password,
-    });
-    alert("Employee created");
-    setNewEmp({ username: "", email: "", password: "" });
-    setRefresh(!refresh);
-  } catch (err) {
-    console.error("Error creating employee:", err.response || err);
-    alert(err?.response?.data?.message || "Failed to create employee");
-  }
-}
+  async function handleAdd(e) {
+    e.preventDefault();
+    try {
+      await api.post(
+        `/users/create-employee?username=${encodeURIComponent(newEmp.username)}&email=${encodeURIComponent(newEmp.email)}&password=${encodeURIComponent(newEmp.password)}`
+      );
 
-  
- async function handleDelete(id) {
-  if (!window.confirm("Are you sure you want to delete this employee?")) return;
-  try {
-    await api.delete(`/employees/${id}`);
-    alert("Employee deleted successfully");
-    setRefresh(!refresh);
-  } catch (err) {
-    console.error("Delete failed:", err.response || err);
-    if (err?.response?.status === 403) {
-      alert("You are not authorized to delete employees (Admin only).");
-    } else if (err?.response?.status === 404) {
-      alert("Employee not found or already deleted.");
-    } else {
-      alert("Failed to delete employee. Please try again.");
+
+
+      alert("Employee created");
+      setNewEmp({ username: "", email: "", password: "" });
+      setRefresh(!refresh);
+    } catch (err) {
+      console.error("Error creating employee:", err.response || err);
+      alert(err?.response?.data?.message || "Failed to create employee");
     }
   }
-}
+
+
+  async function handleDelete(employeeId, userId) {
+    if (!window.confirm("Are you sure you want to delete this employee?")) return;
+    try {
+      // Step 1: Delete employee record
+      await api.delete(`/employees/${employeeId}`);
+
+      // Step 2: Delete associated user record
+      await api.delete(`/users/${userId}`);
+
+      alert("Employee and user deleted successfully");
+      setRefresh(!refresh);
+    } catch (err) {
+      console.error("Delete failed:", err.response || err);
+      if (err?.response?.status === 403) {
+        alert("You are not authorized to delete employees/users (Admin only).");
+      } else if (err?.response?.status === 404) {
+        alert("Employee or user not found.");
+      } else {
+        alert("Failed to delete employee/user. Please try again.");
+      }
+    }
+  }
 
   return (
     <div className="container mt-4">
@@ -130,11 +136,12 @@ async function handleAdd(e) {
                 <td>
                   <button
                     className="btn btn-sm btn-danger"
-                    onClick={() => handleDelete(e.id)}
+                    onClick={() => handleDelete(e.id, e.user?.id)}
                   >
                     Delete
                   </button>
                 </td>
+
               </tr>
             ))}
             {employees.length === 0 && (

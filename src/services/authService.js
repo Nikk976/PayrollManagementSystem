@@ -3,13 +3,30 @@ import api from "../api/axios";
 
 export async function login(username, password) {
   const { data } = await api.post("/auth/login", { username, password });
-  // Backend response: { accessToken, username, role }
 
-  localStorage.setItem("token", data.accessToken);
-  localStorage.setItem("role", data.role);
-  localStorage.setItem("username", data.username);
+  // Accept either `accessToken` or `token`
+  const accessToken = data.accessToken || data.token;
+  if (!accessToken) {
+    throw new Error("Login response missing token");
+  }
 
-  return { username: data.username, role: data.role };
+  // Try to resolve a role from common fields
+  let role =
+    data.role ||
+    (Array.isArray(data.roles) ? data.roles[0] : null) ||
+    (Array.isArray(data.authorities) ? data.authorities[0]?.authority : null);
+
+  // Default (only if nothing is provided)
+  if (!role) role = "ROLE_EMPLOYEE";
+  if (!role.startsWith("ROLE_")) role = `ROLE_${role}`;
+
+  const uname = data.username || username;
+
+  localStorage.setItem("token", accessToken);
+  localStorage.setItem("role", role);
+  localStorage.setItem("username", uname);
+
+  return { username: uname, role };
 }
 
 export function logout() {

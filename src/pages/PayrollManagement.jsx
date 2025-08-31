@@ -14,7 +14,7 @@ export default function PayrollManagement() {
   async function fetchPayrolls() {
     setLoading(true);
     try {
-      const res = await api.get("/payroll/runs"); // ✅ backend endpoint
+      const res = await api.get("/payroll/payroll-runs"); // ✅ backend endpoint
       setPayrolls(res.data);
       setError("");
     } catch (err) {

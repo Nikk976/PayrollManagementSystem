@@ -1,10 +1,10 @@
-
 import React from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { logout } from "../services/authService";
 
 export default function Layout() {
   const navigate = useNavigate();
+  const location = useLocation(); // to check current path
   const role = localStorage.getItem("role");
   const username = localStorage.getItem("username");
 
@@ -12,6 +12,11 @@ export default function Layout() {
     logout();
     navigate("/login");
   };
+
+  // If we are on login page, just render the Outlet (no navbar)
+  if (location.pathname === "/login") {
+    return <Outlet />;
+  }
 
   return (
     <>
