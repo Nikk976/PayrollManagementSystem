@@ -1,10 +1,60 @@
 // src/pages/AdminDashboard.jsx
-import React from 'react';
-import { useAuth } from '../context/AuthContext';
-import { Link, Outlet } from 'react-router-dom';
+import React, { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { Link, Outlet } from "react-router-dom";
+import api from "../api/axios";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
+  const [stats, setStats] = useState({
+    totalEmployees: 0,
+    totalPayrollRuns: 0,
+    pendingLeaves: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [errors, setErrors] = useState({}); // ✅ store API errors
+
+  useEffect(() => {
+    fetchSummary();
+  }, []);
+
+  async function fetchSummary() {
+    try {
+      setLoading(true);
+      setErrors({});
+      const token = localStorage.getItem("token");
+      const headers = { Authorization: `Bearer ${token}` };
+
+      const [empRes, payrollRes, leavesRes] = await Promise.allSettled([
+        api.get("/api/v1/employees/summary", { headers }),
+        api.get("/api/v1/payroll/payroll-runs/summary", { headers }),
+        api.get("/api/v1/leaves/summary", { headers }),
+      ]);
+
+      if (empRes.status === "rejected") {
+        setErrors((prev) => ({ ...prev, employees: "Failed to load employees count" }));
+      }
+      if (payrollRes.status === "rejected") {
+        setErrors((prev) => ({ ...prev, payroll: "Failed to load payroll runs count" }));
+      }
+      if (leavesRes.status === "rejected") {
+        setErrors((prev) => ({ ...prev, leaves: "Failed to load pending leaves count" }));
+      }
+
+      setStats({
+        totalEmployees:
+          empRes.status === "fulfilled" ? empRes.value.data.totalEmployees || 0 : 0,
+        totalPayrollRuns:
+          payrollRes.status === "fulfilled" ? payrollRes.value.data.totalPayrollRuns || 0 : 0,
+        pendingLeaves:
+          leavesRes.status === "fulfilled" ? leavesRes.value.data.pendingLeaves || 0 : 0,
+      });
+    } catch (err) {
+      console.error("Failed to load summary stats", err);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="container-fluid py-4">
@@ -19,6 +69,48 @@ export default function AdminDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Quick Stats */}
+      {!loading && (
+        <div className="row mb-4">
+          <div className="col-md-4">
+            <div className="card text-center shadow-sm">
+              <div className="card-body">
+                <h5>Total Employees</h5>
+                {errors.employees ? (
+                  <p className="text-danger small">{errors.employees}</p>
+                ) : (
+                  <h2>{stats.totalEmployees}</h2>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="card text-center shadow-sm">
+              <div className="card-body">
+                <h5>Total Payroll Runs</h5>
+                {errors.payroll ? (
+                  <p className="text-danger small">{errors.payroll}</p>
+                ) : (
+                  <h2>{stats.totalPayrollRuns}</h2>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="card text-center shadow-sm">
+              <div className="card-body">
+                <h5>Pending Leaves</h5>
+                {errors.leaves ? (
+                  <p className="text-danger small">{errors.leaves}</p>
+                ) : (
+                  <h2>{stats.pendingLeaves}</h2>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="row">
         {/* Sidebar */}
