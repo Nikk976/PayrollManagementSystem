@@ -1,21 +1,24 @@
-
 import React, { useEffect, useState } from "react";
 import api from "../api/axios";
 
-export default function PayrollManagement() {
-  const [payrolls, setPayrolls] = useState([]);
+export default function PayrollManagementPage() {
+  const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [newRun, setNewRun] = useState({ year: "", month: "" });
+  const [selectedRunId, setSelectedRunId] = useState(null);
+  const [items, setItems] = useState([]);
+  const [loadingItems, setLoadingItems] = useState(false);
 
   useEffect(() => {
-    fetchPayrolls();
+    fetchRuns();
   }, []);
 
-  async function fetchPayrolls() {
-    setLoading(true);
+  async function fetchRuns() {
     try {
-      const res = await api.get("/payroll/payroll-runs"); // ✅ backend endpoint
-      setPayrolls(res.data);
+      setLoading(true);
+      const res = await api.get("/payroll/payroll-runs");
+      setRuns(res.data);
       setError("");
     } catch (err) {
       console.error(err);
@@ -25,48 +28,54 @@ export default function PayrollManagement() {
     }
   }
 
-  async function handleRun() {
-    const year = new Date().getFullYear();
-    const month = new Date().getMonth() + 1; // JS month is 0-based
-    if (!window.confirm(`Run payroll for ${month}/${year}?`)) return;
+  async function handleCreateRun(e) {
+    e.preventDefault();
     try {
-      await api.post(`/payroll/runs?year=${year}&month=${month}`); // ✅ backend endpoint
+      await api.post(`/payroll/runs`, null, {
+        params: { year: newRun.year, month: newRun.month },
+      });
       alert("Payroll run created");
-      fetchPayrolls();
+      setNewRun({ year: "", month: "" });
+      fetchRuns();
     } catch (err) {
+      console.error(err);
       alert("Failed to create payroll run");
     }
   }
 
   async function handleProcess(id) {
-    if (!window.confirm("Process this payroll run?")) return;
     try {
-      await api.post(`/payroll/runs/${id}/process`); // ✅ backend endpoint
-      alert("Payroll processed");
-      fetchPayrolls();
+      await api.post(`/payroll/runs/${id}/process`);
+      alert("Payroll run processed");
+      fetchRuns();
     } catch (err) {
-      alert("Failed to process payroll");
+      console.error(err);
+      alert("Failed to process payroll run");
     }
   }
 
   async function handleLock(id) {
-    if (!window.confirm("Lock this payroll run? This cannot be undone.")) return;
     try {
-      await api.post(`/payroll/runs/${id}/lock`); // ✅ backend endpoint
-      alert("Payroll locked");
-      fetchPayrolls();
+      await api.post(`/payroll/runs/${id}/lock`);
+      alert("Payroll run locked");
+      fetchRuns();
     } catch (err) {
-      alert("Failed to lock payroll");
+      console.error(err);
+      alert("Failed to lock payroll run");
     }
   }
 
   async function viewItems(id) {
     try {
-      const res = await api.get(`/payroll/runs/${id}/items`); // ✅ backend endpoint
-      console.log("Payroll items:", res.data);
-      alert(`Payroll Run ${id} has ${res.data.length} items. Check console for details.`);
+      setLoadingItems(true);
+      setSelectedRunId(id);
+      const res = await api.get(`/payroll/runs/${id}/items`);
+      setItems(res.data);
     } catch (err) {
-      alert("Failed to fetch payroll items");
+      console.error(err);
+      alert("Failed to load payroll items");
+    } finally {
+      setLoadingItems(false);
     }
   }
 
@@ -75,10 +84,34 @@ export default function PayrollManagement() {
       <h3>Payroll Management</h3>
       <hr />
 
-      <button className="btn btn-primary mb-3" onClick={handleRun}>
-        Run Payroll (This Month)
-      </button>
+      {/* Create Run Form */}
+      <form className="row g-2 mb-4" onSubmit={handleCreateRun}>
+        <div className="col-md-3">
+          <input
+            type="number"
+            placeholder="Year"
+            className="form-control"
+            value={newRun.year}
+            onChange={(e) => setNewRun({ ...newRun, year: e.target.value })}
+            required
+          />
+        </div>
+        <div className="col-md-3">
+          <input
+            type="number"
+            placeholder="Month"
+            className="form-control"
+            value={newRun.month}
+            onChange={(e) => setNewRun({ ...newRun, month: e.target.value })}
+            required
+          />
+        </div>
+        <div className="col-md-2">
+          <button className="btn btn-primary w-100">Create Run</button>
+        </div>
+      </form>
 
+      {/* Payroll Runs Table */}
       {loading ? (
         <p>Loading...</p>
       ) : error ? (
@@ -90,41 +123,37 @@ export default function PayrollManagement() {
               <th>ID</th>
               <th>Year</th>
               <th>Month</th>
-              <th>Status</th>
+              <th>Locked</th>
+              <th>Processed At</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {payrolls.map((p) => (
-              <tr key={p.id}>
-                <td>{p.id}</td>
-                <td>{p.year}</td>
-                <td>{p.month}</td>
-                <td>
-                  {p.locked ? (
-                    <span className="badge bg-success">Locked</span>
-                  ) : (
-                    <span className="badge bg-warning">Open</span>
-                  )}
-                </td>
+            {runs.map((run) => (
+              <tr key={run.id}>
+                <td>{run.id}</td>
+                <td>{run.year}</td>
+                <td>{run.month}</td>
+                <td>{run.locked ? "Yes" : "No"}</td>
+                <td>{run.processedAt || "-"}</td>
                 <td>
                   <button
-                    className="btn btn-sm btn-info me-2"
-                    onClick={() => viewItems(p.id)}
+                    className="btn btn-sm btn-info me-1"
+                    onClick={() => viewItems(run.id)}
                   >
                     View Items
                   </button>
-                  {!p.locked && (
+                  {!run.locked && (
                     <>
                       <button
-                        className="btn btn-sm btn-secondary me-2"
-                        onClick={() => handleProcess(p.id)}
+                        className="btn btn-sm btn-warning me-1"
+                        onClick={() => handleProcess(run.id)}
                       >
                         Process
                       </button>
                       <button
                         className="btn btn-sm btn-danger"
-                        onClick={() => handleLock(p.id)}
+                        onClick={() => handleLock(run.id)}
                       >
                         Lock
                       </button>
@@ -133,15 +162,57 @@ export default function PayrollManagement() {
                 </td>
               </tr>
             ))}
-            {payrolls.length === 0 && (
+            {runs.length === 0 && (
               <tr>
-                <td colSpan="5" className="text-center">
-                  No payroll runs yet
+                <td colSpan="6" className="text-center">
+                  No payroll runs found
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+      )}
+
+      {/* Payroll Items */}
+      {selectedRunId && (
+        <div className="mt-4">
+          <h5>Payroll Items for Run #{selectedRunId}</h5>
+          {loadingItems ? (
+            <p>Loading items...</p>
+          ) : (
+            <table className="table table-bordered">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Basic Salary</th>
+                  <th>Allowances</th>
+                  <th>Deductions</th>
+                  <th>Net Salary</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      {item.employee?.firstName} {item.employee?.lastName}
+                    </td>
+                    <td>{item.basicSalary}</td>
+                    <td>{item.allowances}</td>
+                    <td>{item.deductions}</td>
+                    <td>{item.netSalary}</td>
+                  </tr>
+                ))}
+                {items.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="text-center">
+                      No payroll items found
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
     </div>
   );
