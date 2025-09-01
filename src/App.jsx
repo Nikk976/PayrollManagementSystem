@@ -15,7 +15,7 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import LeaveRequest from "./pages/LeaveRequest.jsx";
 import SalarySlip from "./pages/SalarySlip.jsx";
 import MyPayroll from "./pages/MyPayroll.jsx";
-
+import LeaveApproval from "./pages/LeaveApproval.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -103,6 +103,11 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/leave-approval"
+            element={<ProtectedRoute roles={['ROLE_ADMIN']}><LeaveApproval /></ProtectedRoute>}
+          />
+
 
           {/* Default */}
           <Route index element={<Navigate to="/login" />} />

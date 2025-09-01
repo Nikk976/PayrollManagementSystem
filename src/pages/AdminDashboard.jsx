@@ -1,7 +1,7 @@
 // src/pages/AdminDashboard.jsx
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
 export default function AdminDashboard() {
@@ -12,7 +12,8 @@ export default function AdminDashboard() {
     pendingLeaves: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [errors, setErrors] = useState({}); // ✅ store API errors
+  const [errors, setErrors] = useState({});
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchSummary();
@@ -98,7 +99,12 @@ export default function AdminDashboard() {
             </div>
           </div>
           <div className="col-md-4">
-            <div className="card text-center shadow-sm">
+            {/* Make this clickable to navigate to Leave Approval */}
+            <div
+              className="card text-center shadow-sm"
+              style={{ cursor: "pointer" }}
+              onClick={() => navigate("/admin/leave-approval")}
+            >
               <div className="card-body">
                 <h5>Pending Leaves</h5>
                 {errors.leaves ? (
@@ -121,6 +127,8 @@ export default function AdminDashboard() {
             <Link className="list-group-item" to="/admin/payroll">Payroll Runs</Link>
             <Link className="list-group-item" to="/admin/leaves">Leaves</Link>
             <Link className="list-group-item" to="/admin/reports">Reports</Link>
+            {/* New Leave Approval menu item */}
+            <Link className="list-group-item" to="/admin/leave-approval">Leave Approvals</Link>
           </div>
         </div>
 
@@ -128,7 +136,7 @@ export default function AdminDashboard() {
         <div className="col-md-9">
           <div className="card p-4 shadow-sm">
             <h5>Welcome, {user?.username}</h5>
-            <p>From here you can manage employees, run payrolls, and view reports.</p>
+            <p>From here you can manage employees, run payrolls, approve leaves, and view reports.</p>
             <hr />
             <Outlet />
           </div>
