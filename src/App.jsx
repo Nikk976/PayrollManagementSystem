@@ -16,6 +16,9 @@ import LeaveRequest from "./pages/LeaveRequest.jsx";
 import SalarySlip from "./pages/SalarySlip.jsx";
 import MyPayroll from "./pages/MyPayroll.jsx";
 
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 export default function App() {
   return (
     <Router>
@@ -28,41 +31,77 @@ export default function App() {
           {/* Admin */}
           <Route
             path="/admin/dashboard"
-            element={<ProtectedRoute roles={['ROLE_ADMIN']}><AdminDashboard /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_ADMIN"]}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/employees"
-            element={<ProtectedRoute roles={['ROLE_ADMIN']}><EmployeeManagement /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_ADMIN"]}>
+                <EmployeeManagement />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/payroll"
-            element={<ProtectedRoute roles={['ROLE_ADMIN']}><PayrollManagement /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_ADMIN"]}>
+                <PayrollManagement />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/admin/reports"
-            element={<ProtectedRoute roles={['ROLE_ADMIN']}><Reports /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_ADMIN"]}>
+                <Reports />
+              </ProtectedRoute>
+            }
           />
 
           {/* Employee */}
           <Route
             path="/employee/dashboard"
-            element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><EmployeeDashboard /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_EMPLOYEE"]}>
+                <EmployeeDashboard />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/employee/profile"
-            element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><ProfilePage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_EMPLOYEE"]}>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/employee/leave"
-            element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><LeaveRequest /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_EMPLOYEE"]}>
+                <LeaveRequest />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/employee/salary-slip"
-            element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><SalarySlip /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_EMPLOYEE"]}>
+                <SalarySlip />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/employee/payroll"
-            element={<ProtectedRoute roles={['ROLE_EMPLOYEE']}><MyPayroll /></ProtectedRoute>}
+            element={
+              <ProtectedRoute roles={["ROLE_EMPLOYEE"]}>
+                <MyPayroll />
+              </ProtectedRoute>
+            }
           />
 
           {/* Default */}
@@ -70,6 +109,20 @@ export default function App() {
           <Route path="*" element={<Navigate to="/login" />} />
         </Route>
       </Routes>
+
+      {/* ✅ Toast notifications container (always available) */}
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="colored"
+      />
     </Router>
   );
 }

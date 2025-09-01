@@ -1,6 +1,8 @@
 // src/pages/EmployeeManagement.jsx
 import React, { useEffect, useState } from "react";
 import api from "../api/axios";
+import { toast } from "react-toastify"; 
+import "react-toastify/dist/ReactToastify.css";
 
 export default function EmployeeManagement() {
   const [employees, setEmployees] = useState([]);
@@ -46,7 +48,6 @@ export default function EmployeeManagement() {
   async function handleAdd(e) {
     e.preventDefault();
     try {
-      // ✅ Create Employee user + employee details in one request
       await api.post(
         `/users/create-employee?username=${encodeURIComponent(
           newEmp.username
@@ -57,7 +58,7 @@ export default function EmployeeManagement() {
         )}`
       );
 
-      alert("Employee created successfully");
+      toast.success("✅ Employee created successfully");
       setNewEmp({
         username: "",
         email: "",
@@ -68,7 +69,7 @@ export default function EmployeeManagement() {
       setRefresh(!refresh);
     } catch (err) {
       console.error("Error creating employee:", err.response || err);
-      alert(err?.response?.data?.message || "Failed to create employee");
+      toast.error(err?.response?.data?.message || "❌ Failed to create employee");
     }
   }
 
@@ -77,11 +78,11 @@ export default function EmployeeManagement() {
     try {
       await api.delete(`/employees/${employeeId}`);
       await api.delete(`/users/${userId}`);
-      alert("Employee and user deleted successfully");
+      toast.success("🗑 Employee and user deleted successfully");
       setRefresh(!refresh);
     } catch (err) {
       console.error("Delete failed:", err.response || err);
-      alert(err?.response?.data?.message || "Failed to delete employee/user");
+      toast.error(err?.response?.data?.message || "❌ Failed to delete employee/user");
     }
   }
 
@@ -104,12 +105,12 @@ export default function EmployeeManagement() {
           email: editData.email,
         },
       });
-      alert("Employee updated");
+      toast.success("✏ Employee updated");
       setEditingId(null);
       setRefresh(!refresh);
     } catch (err) {
       console.error("Update failed:", err.response || err);
-      alert(err?.response?.data?.message || "Failed to update employee");
+      toast.error(err?.response?.data?.message || "❌ Failed to update employee");
     }
   }
 
@@ -263,39 +264,16 @@ export default function EmployeeManagement() {
             <thead>
               <tr>
                 <th onClick={() => handleSort("code")} style={{ cursor: "pointer" }}>
-                  Code{" "}
-                  {sortConfig.key === "code"
-                    ? sortConfig.direction === "asc"
-                      ? "▲"
-                      : "▼"
-                    : ""}
+                  Code {sortConfig.key === "code" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
                 <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
-                  Name{" "}
-                  {sortConfig.key === "name"
-                    ? sortConfig.direction === "asc"
-                      ? "▲"
-                      : "▼"
-                    : ""}
+                  Name {sortConfig.key === "name" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
                 <th onClick={() => handleSort("email")} style={{ cursor: "pointer" }}>
-                  Email{" "}
-                  {sortConfig.key === "email"
-                    ? sortConfig.direction === "asc"
-                      ? "▲"
-                      : "▼"
-                    : ""}
+                  Email {sortConfig.key === "email" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
-                <th
-                  onClick={() => handleSort("username")}
-                  style={{ cursor: "pointer" }}
-                >
-                  Username{" "}
-                  {sortConfig.key === "username"
-                    ? sortConfig.direction === "asc"
-                      ? "▲"
-                      : "▼"
-                    : ""}
+                <th onClick={() => handleSort("username")} style={{ cursor: "pointer" }}>
+                  Username {sortConfig.key === "username" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
                 <th>Actions</th>
               </tr>
@@ -310,16 +288,12 @@ export default function EmployeeManagement() {
                         <input
                           className="form-control mb-1"
                           value={editData.firstName}
-                          onChange={(ev) =>
-                            setEditData({ ...editData, firstName: ev.target.value })
-                          }
+                          onChange={(ev) => setEditData({ ...editData, firstName: ev.target.value })}
                         />
                         <input
                           className="form-control"
                           value={editData.lastName}
-                          onChange={(ev) =>
-                            setEditData({ ...editData, lastName: ev.target.value })
-                          }
+                          onChange={(ev) => setEditData({ ...editData, lastName: ev.target.value })}
                         />
                       </>
                     ) : (
@@ -332,9 +306,7 @@ export default function EmployeeManagement() {
                         className="form-control"
                         type="email"
                         value={editData.email}
-                        onChange={(ev) =>
-                          setEditData({ ...editData, email: ev.target.value })
-                        }
+                        onChange={(ev) => setEditData({ ...editData, email: ev.target.value })}
                       />
                     ) : (
                       e.user?.email
@@ -390,40 +362,23 @@ export default function EmployeeManagement() {
           {totalPages > 1 && (
             <nav>
               <ul className="pagination justify-content-center">
-                <li
-                  className={`page-item ${currentPage === 1 ? "disabled" : ""}`}
-                >
-                  <button
-                    className="page-link"
-                    onClick={() => changePage(currentPage - 1)}
-                  >
+                <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => changePage(currentPage - 1)}>
                     Previous
                   </button>
                 </li>
                 {Array.from({ length: totalPages }, (_, idx) => (
                   <li
                     key={idx}
-                    className={`page-item ${
-                      currentPage === idx + 1 ? "active" : ""
-                    }`}
+                    className={`page-item ${currentPage === idx + 1 ? "active" : ""}`}
                   >
-                    <button
-                      className="page-link"
-                      onClick={() => changePage(idx + 1)}
-                    >
+                    <button className="page-link" onClick={() => changePage(idx + 1)}>
                       {idx + 1}
                     </button>
                   </li>
                 ))}
-                <li
-                  className={`page-item ${
-                    currentPage === totalPages ? "disabled" : ""
-                  }`}
-                >
-                  <button
-                    className="page-link"
-                    onClick={() => changePage(currentPage + 1)}
-                  >
+                <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
+                  <button className="page-link" onClick={() => changePage(currentPage + 1)}>
                     Next
                   </button>
                 </li>

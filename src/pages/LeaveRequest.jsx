@@ -37,7 +37,12 @@ export default function LeaveRequestPage() {
   async function handleApply(e) {
     e.preventDefault();
     try {
-      await api.post("/leaves", newLeave);
+      await api.post("/leaves", {
+        fromDate: newLeave.startDate, // Match backend
+        toDate: newLeave.endDate,     // Match backend
+        reason: newLeave.reason,
+        type: "CASUAL" // Or replace with a selected type
+      });
       alert("Leave request submitted successfully");
       setNewLeave({ startDate: "", endDate: "", reason: "" });
       setRefresh(!refresh);
@@ -99,8 +104,8 @@ export default function LeaveRequestPage() {
           <thead>
             <tr>
               <th>ID</th>
-              <th>Start Date</th>
-              <th>End Date</th>
+              <th>From Date</th>
+              <th>To Date</th>
               <th>Reason</th>
               <th>Status</th>
             </tr>
@@ -109,15 +114,17 @@ export default function LeaveRequestPage() {
             {leaves.map((leave) => (
               <tr key={leave.id}>
                 <td>{leave.id}</td>
-                <td>{leave.startDate}</td>
-                <td>{leave.endDate}</td>
+                <td>{leave.fromDate}</td>
+                <td>{leave.toDate}</td>
                 <td>{leave.reason}</td>
                 <td>{leave.status}</td>
               </tr>
             ))}
             {leaves.length === 0 && (
               <tr>
-                <td colSpan="5" className="text-center">No leave requests found</td>
+                <td colSpan="5" className="text-center">
+                  No leave requests found
+                </td>
               </tr>
             )}
           </tbody>
