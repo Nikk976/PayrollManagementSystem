@@ -1,11 +1,23 @@
-// src/pages/EmployeeManagement.jsx
 import React, { useEffect, useState } from "react";
 import api from "../api/axios";
-import { toast } from "react-toastify"; 
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 export default function EmployeeManagement() {
   const [employees, setEmployees] = useState([]);
+
+  // Hardcoded department list with IDs matching backend DB
+  const departmentMap = {
+    HR: 1,
+    Finance: 2,
+    Admin: 3,
+    IT: 4,
+    Marketing: 5,
+    Operations: 6,
+    Sales: 7
+  };
+  const departmentOptions = Object.keys(departmentMap);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [newEmp, setNewEmp] = useState({
@@ -14,6 +26,7 @@ export default function EmployeeManagement() {
     password: "",
     firstName: "",
     lastName: "",
+    department: "",
   });
   const [refresh, setRefresh] = useState(false);
 
@@ -22,6 +35,7 @@ export default function EmployeeManagement() {
     firstName: "",
     lastName: "",
     email: "",
+    department: "",
   });
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -33,10 +47,10 @@ export default function EmployeeManagement() {
   // Sorting
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
+  // Fetch employees
   useEffect(() => {
     setLoading(true);
-    api
-      .get("/employees")
+    api.get("/employees")
       .then((res) => {
         setEmployees(res.data);
         setError("");
@@ -45,27 +59,27 @@ export default function EmployeeManagement() {
       .finally(() => setLoading(false));
   }, [refresh]);
 
+  // Create Employee
   async function handleAdd(e) {
     e.preventDefault();
     try {
       await api.post(
-        `/users/create-employee?username=${encodeURIComponent(
-          newEmp.username
-        )}&email=${encodeURIComponent(newEmp.email)}&password=${encodeURIComponent(
-          newEmp.password
-        )}&firstName=${encodeURIComponent(newEmp.firstName)}&lastName=${encodeURIComponent(
-          newEmp.lastName
-        )}`
+        `/users/create-employee?username=${encodeURIComponent(newEmp.username)}&email=${encodeURIComponent(newEmp.email)}&password=${encodeURIComponent(newEmp.password)}&firstName=${encodeURIComponent(newEmp.firstName)}&lastName=${encodeURIComponent(newEmp.lastName)}&departmentId=${departmentMap[newEmp.department]}`
       );
 
       toast.success("✅ Employee created successfully");
+
+      // Reset form
       setNewEmp({
         username: "",
         email: "",
         password: "",
         firstName: "",
         lastName: "",
+        department: "",
       });
+
+      // Refresh list so department shows up immediately
       setRefresh(!refresh);
     } catch (err) {
       console.error("Error creating employee:", err.response || err);
@@ -73,6 +87,7 @@ export default function EmployeeManagement() {
     }
   }
 
+  // Delete Employee
   async function handleDelete(employeeId, userId) {
     if (!window.confirm("Are you sure you want to delete this employee?")) return;
     try {
@@ -86,20 +101,24 @@ export default function EmployeeManagement() {
     }
   }
 
+  // Start Editing
   function startEdit(emp) {
     setEditingId(emp.id);
     setEditData({
       firstName: emp.firstName || "",
       lastName: emp.lastName || "",
       email: emp.user?.email || "",
+      department: emp.department?.name || "",
     });
   }
 
+  // Update Employee
   async function handleUpdate(id, userId) {
     try {
       await api.put(`/employees/${id}`, {
         firstName: editData.firstName,
         lastName: editData.lastName,
+        department: { id: departmentMap[editData.department] },
         user: {
           id: userId,
           email: editData.email,
@@ -114,7 +133,7 @@ export default function EmployeeManagement() {
     }
   }
 
-  // Search filter
+  // Search
   const filteredEmployees = employees.filter((e) => {
     const term = searchTerm.toLowerCase();
     return (
@@ -122,11 +141,12 @@ export default function EmployeeManagement() {
       e.lastName?.toLowerCase().includes(term) ||
       e.user?.username?.toLowerCase().includes(term) ||
       e.user?.email?.toLowerCase().includes(term) ||
-      e.employeeCode?.toLowerCase().includes(term)
+      e.employeeCode?.toLowerCase().includes(term) ||
+      e.department?.name?.toLowerCase().includes(term)
     );
   });
 
-  // Sorting logic
+  // Sort
   const sortedEmployees = [...filteredEmployees].sort((a, b) => {
     if (!sortConfig.key) return 0;
     let valA, valB;
@@ -194,58 +214,34 @@ export default function EmployeeManagement() {
         />
       </div>
 
-      {/* Add employee */}
+      {/* Add Employee */}
       <form className="mb-4" onSubmit={handleAdd}>
         <h5>Add New Employee</h5>
         <div className="row g-2 mb-2">
           <div className="col-md-3">
-            <input
-              className="form-control"
-              placeholder="First Name"
-              value={newEmp.firstName}
-              onChange={(e) => setNewEmp({ ...newEmp, firstName: e.target.value })}
-              required
-            />
+            <input className="form-control" placeholder="First Name" value={newEmp.firstName} onChange={(e) => setNewEmp({ ...newEmp, firstName: e.target.value })} required />
           </div>
           <div className="col-md-3">
-            <input
-              className="form-control"
-              placeholder="Last Name"
-              value={newEmp.lastName}
-              onChange={(e) => setNewEmp({ ...newEmp, lastName: e.target.value })}
-              required
-            />
+            <input className="form-control" placeholder="Last Name" value={newEmp.lastName} onChange={(e) => setNewEmp({ ...newEmp, lastName: e.target.value })} required />
           </div>
           <div className="col-md-3">
-            <input
-              className="form-control"
-              placeholder="Username"
-              value={newEmp.username}
-              onChange={(e) => setNewEmp({ ...newEmp, username: e.target.value })}
-              required
-            />
+            <input className="form-control" placeholder="Username" value={newEmp.username} onChange={(e) => setNewEmp({ ...newEmp, username: e.target.value })} required />
           </div>
           <div className="col-md-3">
-            <input
-              className="form-control"
-              type="email"
-              placeholder="Email"
-              value={newEmp.email}
-              onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })}
-              required
-            />
+            <input className="form-control" type="email" placeholder="Email" value={newEmp.email} onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })} required />
           </div>
         </div>
-        <div className="row g-2">
+        <div className="row g-2 mb-2">
           <div className="col-md-3">
-            <input
-              className="form-control"
-              type="password"
-              placeholder="Password"
-              value={newEmp.password}
-              onChange={(e) => setNewEmp({ ...newEmp, password: e.target.value })}
-              required
-            />
+            <input className="form-control" type="password" placeholder="Password" value={newEmp.password} onChange={(e) => setNewEmp({ ...newEmp, password: e.target.value })} required />
+          </div>
+          <div className="col-md-3">
+            <select className="form-select" value={newEmp.department} onChange={(e) => setNewEmp({ ...newEmp, department: e.target.value })} required>
+              <option value="">Select Department</option>
+              {departmentOptions.map((dept, idx) => (
+                <option key={idx} value={dept}>{dept}</option>
+              ))}
+            </select>
           </div>
           <div className="col-md-2">
             <button className="btn btn-primary w-100">Add</button>
@@ -253,7 +249,7 @@ export default function EmployeeManagement() {
         </div>
       </form>
 
-      {/* Employee table */}
+      {/* Employee Table */}
       {loading ? (
         <p>Loading...</p>
       ) : error ? (
@@ -269,6 +265,7 @@ export default function EmployeeManagement() {
                 <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
                   Name {sortConfig.key === "name" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
+                <th>Department</th>
                 <th onClick={() => handleSort("email")} style={{ cursor: "pointer" }}>
                   Email {sortConfig.key === "email" ? (sortConfig.direction === "asc" ? "▲" : "▼") : ""}
                 </th>
@@ -285,16 +282,8 @@ export default function EmployeeManagement() {
                   <td>
                     {editingId === e.id ? (
                       <>
-                        <input
-                          className="form-control mb-1"
-                          value={editData.firstName}
-                          onChange={(ev) => setEditData({ ...editData, firstName: ev.target.value })}
-                        />
-                        <input
-                          className="form-control"
-                          value={editData.lastName}
-                          onChange={(ev) => setEditData({ ...editData, lastName: ev.target.value })}
-                        />
+                        <input className="form-control mb-1" value={editData.firstName} onChange={(ev) => setEditData({ ...editData, firstName: ev.target.value })} />
+                        <input className="form-control" value={editData.lastName} onChange={(ev) => setEditData({ ...editData, lastName: ev.target.value })} />
                       </>
                     ) : (
                       `${e.firstName} ${e.lastName}`
@@ -302,12 +291,19 @@ export default function EmployeeManagement() {
                   </td>
                   <td>
                     {editingId === e.id ? (
-                      <input
-                        className="form-control"
-                        type="email"
-                        value={editData.email}
-                        onChange={(ev) => setEditData({ ...editData, email: ev.target.value })}
-                      />
+                      <select className="form-select" value={editData.department} onChange={(ev) => setEditData({ ...editData, department: ev.target.value })}>
+                        <option value="">Select Department</option>
+                        {departmentOptions.map((dept, idx) => (
+                          <option key={idx} value={dept}>{dept}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      e.department?.name || "No Department"
+                    )}
+                  </td>
+                  <td>
+                    {editingId === e.id ? (
+                      <input className="form-control" type="email" value={editData.email} onChange={(ev) => setEditData({ ...editData, email: ev.target.value })} />
                     ) : (
                       e.user?.email
                     )}
@@ -316,33 +312,13 @@ export default function EmployeeManagement() {
                   <td>
                     {editingId === e.id ? (
                       <>
-                        <button
-                          className="btn btn-sm btn-success me-1"
-                          onClick={() => handleUpdate(e.id, e.user?.id)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="btn btn-sm btn-secondary"
-                          onClick={() => setEditingId(null)}
-                        >
-                          Cancel
-                        </button>
+                        <button className="btn btn-sm btn-success me-1" onClick={() => handleUpdate(e.id, e.user?.id)}>Save</button>
+                        <button className="btn btn-sm btn-secondary" onClick={() => setEditingId(null)}>Cancel</button>
                       </>
                     ) : (
                       <>
-                        <button
-                          className="btn btn-sm btn-warning me-1"
-                          onClick={() => startEdit(e)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDelete(e.id, e.user?.id)}
-                        >
-                          Delete
-                        </button>
+                        <button className="btn btn-sm btn-warning me-1" onClick={() => startEdit(e)}>Edit</button>
+                        <button className="btn btn-sm btn-danger" onClick={() => handleDelete(e.id, e.user?.id)}>Delete</button>
                       </>
                     )}
                   </td>
@@ -350,9 +326,7 @@ export default function EmployeeManagement() {
               ))}
               {paginatedEmployees.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="text-center">
-                    No employees found
-                  </td>
+                  <td colSpan="6" className="text-center">No employees found</td>
                 </tr>
               )}
             </tbody>
@@ -363,24 +337,15 @@ export default function EmployeeManagement() {
             <nav>
               <ul className="pagination justify-content-center">
                 <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
-                  <button className="page-link" onClick={() => changePage(currentPage - 1)}>
-                    Previous
-                  </button>
+                  <button className="page-link" onClick={() => changePage(currentPage - 1)}>Previous</button>
                 </li>
                 {Array.from({ length: totalPages }, (_, idx) => (
-                  <li
-                    key={idx}
-                    className={`page-item ${currentPage === idx + 1 ? "active" : ""}`}
-                  >
-                    <button className="page-link" onClick={() => changePage(idx + 1)}>
-                      {idx + 1}
-                    </button>
+                  <li key={idx} className={`page-item ${currentPage === idx + 1 ? "active" : ""}`}>
+                    <button className="page-link" onClick={() => changePage(idx + 1)}>{idx + 1}</button>
                   </li>
                 ))}
                 <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
-                  <button className="page-link" onClick={() => changePage(currentPage + 1)}>
-                    Next
-                  </button>
+                  <button className="page-link" onClick={() => changePage(currentPage + 1)}>Next</button>
                 </li>
               </ul>
             </nav>

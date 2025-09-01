@@ -125,9 +125,8 @@ export default function AdminDashboard() {
             <Link className="list-group-item" to="/admin/employees">Employees</Link>
             <Link className="list-group-item" to="/admin/departments">Departments</Link>
             <Link className="list-group-item" to="/admin/payroll">Payroll Runs</Link>
-            <Link className="list-group-item" to="/admin/leaves">Leaves</Link>
             <Link className="list-group-item" to="/admin/reports">Reports</Link>
-            {/* New Leave Approval menu item */}
+            {/* Only Leave Approval now */}
             <Link className="list-group-item" to="/admin/leave-approval">Leave Approvals</Link>
           </div>
         </div>
